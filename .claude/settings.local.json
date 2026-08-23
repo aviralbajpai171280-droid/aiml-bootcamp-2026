@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -oE '<title>[^<]*</title>|<h[12][^>]*>[^<]{0,80}' index.html)",
+      "Bash(git ls-files *)",
+      "Bash(gh auth *)"
+    ]
+  }
+}
