@@ -3,694 +3,716 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VOYX Analytics — Sales Intelligence Dashboard</title>
-  <meta name="description" content="Real-time sales intelligence dashboard powered by Supabase." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <style>
-    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-    :root{
-      --accent:#f97316;--accent-dark:#ea6c0a;
-      --sidebar-bg:#0f1117;--sidebar-text:#9ca3af;
-      --main-bg:#f4f6f9;--card-bg:#ffffff;--card-dark:#1a1f2e;
-      --text-primary:#111827;--text-secondary:#6b7280;--text-muted:#9ca3af;
-      --border:#e5e7eb;--green:#10b981;--red:#ef4444;--blue:#3b82f6;--purple:#8b5cf6;
-      --sidebar-w:220px;--header-h:64px;--radius:14px;--shadow:0 2px 16px rgba(0,0,0,.07);
-    }
-    body{font-family:'Inter',sans-serif;background:var(--main-bg);color:var(--text-primary);display:flex;min-height:100vh}
-    #sidebar{width:var(--sidebar-w);min-height:100vh;background:var(--sidebar-bg);display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100}
-    .sidebar-logo{padding:22px 20px 18px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #1e2435}
-    .logo-icon{width:34px;height:34px;background:linear-gradient(135deg,#f97316,#fb923c);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:16px;flex-shrink:0}
-    .logo-text strong{color:#fff;font-size:16px;font-weight:700;letter-spacing:.5px;display:block}
-    .logo-text span{color:var(--text-muted);font-size:11px}
-    .sidebar-section{padding:20px 12px 6px}
-    .sidebar-section-label{color:#4b5563;font-size:10px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;padding:0 8px 8px}
-    .nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;cursor:pointer;margin-bottom:2px;color:var(--sidebar-text);font-size:13.5px;font-weight:500;transition:all .18s;text-decoration:none}
-    .nav-item:hover{background:#1e2435;color:#e5e7eb}
-    .nav-item.active{background:var(--accent);color:#fff}
-    .nav-item svg{width:17px;height:17px;flex-shrink:0}
-    .sidebar-footer{margin-top:auto;padding:16px 12px;border-top:1px solid #1e2435}
-    .conn-indicator{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);padding:8px 12px;border-radius:9px}
-    .conn-dot{width:8px;height:8px;border-radius:50%;background:#f97316;animation:pulse 2s infinite;flex-shrink:0}
-    .conn-dot.live{background:var(--green)}
-    .conn-dot.error{background:var(--red);animation:none}
-    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-    #main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-height:100vh}
-    #top-header{height:var(--header-h);background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:50}
-    .header-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;font-weight:600}
-    .header-title{font-size:22px;font-weight:800;color:var(--text-primary);letter-spacing:-.3px}
-    .header-right{display:flex;align-items:center;gap:12px}
-    .live-badge{display:flex;align-items:center;gap:6px;background:#f0fdf4;border:1px solid #bbf7d0;color:var(--green);font-size:12px;font-weight:600;padding:5px 12px;border-radius:99px}
-    .live-badge-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
-    .header-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#f97316,#fbbf24);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
-    .header-icon-btn{width:36px;height:36px;border-radius:9px;border:1px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-secondary);transition:all .18s}
-    .header-icon-btn:hover{background:#f9fafb}
-    .last-refresh{font-size:11px;color:var(--text-muted)}
-    #content{padding:24px 28px;flex:1}
-    .section-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px}
-    .section-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:600;color:var(--text-muted)}
-    .section-title{font-size:20px;font-weight:700;color:var(--text-primary)}
-    .section-sub{font-size:12.5px;color:var(--text-muted);margin-top:2px}
-    .date-filter{display:flex;align-items:center;gap:8px}
-    .date-filter label{font-size:12px;color:var(--text-muted);font-weight:500}
-    .date-filter input[type=date]{border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;font-family:inherit;color:var(--text-primary);background:#fff;cursor:pointer;outline:none;transition:border-color .18s}
-    .date-filter input[type=date]:focus{border-color:var(--accent)}
-    .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
-    .kpi-card{background:var(--card-bg);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);border:1px solid var(--border);transition:transform .2s,box-shadow .2s;position:relative;overflow:hidden}
-    .kpi-card:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,.1)}
-    .kpi-card.dark{background:var(--card-dark);border-color:transparent}
-    .kpi-label{font-size:10.5px;text-transform:uppercase;letter-spacing:1.1px;font-weight:600;color:var(--text-muted);margin-bottom:10px}
-    .kpi-card.dark .kpi-label{color:#6b7280}
-    .kpi-value{font-size:28px;font-weight:800;color:var(--text-primary);letter-spacing:-.5px;line-height:1;margin-bottom:6px;min-height:32px}
-    .kpi-card.dark .kpi-value{color:#fff}
-    .kpi-sub{font-size:12px;color:var(--text-muted);margin-bottom:12px;min-height:16px}
-    .kpi-card.dark .kpi-sub{color:#6b7280}
-    .kpi-badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px}
-    .kpi-badge.up{background:#d1fae5;color:var(--green)}
-    .kpi-badge.down{background:#fee2e2;color:var(--red)}
-    .kpi-badge.neutral{background:#f3f4f6;color:var(--text-muted)}
-    .kpi-divider{width:28px;height:3px;background:var(--accent);border-radius:99px;margin-bottom:12px}
-    .skeleton{background:linear-gradient(90deg,#f0f0f0 25%,#e0e0e0 50%,#f0f0f0 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:4px;color:transparent!important}
-    .kpi-card.dark .skeleton{background:linear-gradient(90deg,#2a2f3e 25%,#343a4d 50%,#2a2f3e 75%);background-size:200% 100%}
-    @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-    .mid-row{display:grid;grid-template-columns:1fr 320px;gap:16px;margin-bottom:20px}
-    .card{background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border);padding:22px}
-    .card-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px}
-    .card-label{font-size:10.5px;text-transform:uppercase;letter-spacing:1.1px;font-weight:600;color:var(--text-muted);margin-bottom:3px}
-    .card-title{font-size:16px;font-weight:700;color:var(--text-primary)}
-    .btn{padding:7px 14px;border-radius:8px;border:1px solid var(--border);background:#fff;font-size:12px;font-weight:600;color:var(--text-secondary);cursor:pointer;font-family:inherit;transition:all .18s;display:flex;align-items:center;gap:6px}
-    .btn:hover{background:#f9fafb}
-    .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-    .btn.primary:hover{background:var(--accent-dark)}
-    table{width:100%;border-collapse:collapse}
-    thead th{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);font-weight:600;padding:0 10px 10px 0;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
-    tbody tr{transition:background .15s}
-    tbody tr:hover{background:#f9fafb}
-    tbody td{padding:11px 10px 11px 0;font-size:13px;color:var(--text-primary);border-bottom:1px solid #f3f4f6}
-    .td-rank{width:28px;color:var(--text-muted);font-size:12px;font-weight:600}
-    .td-name{font-weight:600}
-    .td-num{font-weight:700}
-    .td-rev{font-weight:700;color:var(--green)}
-    .td-share{font-size:12px;color:var(--text-muted)}
-    .empty-row td{text-align:center;color:var(--text-muted);padding:28px;font-size:13px}
-    .dest-card{background:var(--card-dark);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;display:flex;flex-direction:column;gap:14px}
-    .dest-label{font-size:10.5px;text-transform:uppercase;letter-spacing:1.1px;font-weight:600;color:#6b7280}
-    .dest-title{font-size:16px;font-weight:700;color:#fff}
-    .dest-sub{font-size:11.5px;color:#4b5563}
-    .dest-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #2a2f3e}
-    .dest-item:last-child{border-bottom:none}
-    .dest-flag{font-size:20px;flex-shrink:0}
-    .dest-info{flex:1;min-width:0}
-    .dest-name{font-size:13px;font-weight:600;color:#e5e7eb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .dest-orders{font-size:11px;color:#6b7280}
-    .dest-bar-wrap{width:70px;flex-shrink:0}
-    .dest-bar-bg{background:#2a2f3e;border-radius:99px;height:5px;overflow:hidden}
-    .dest-bar-fill{height:100%;border-radius:99px;background:var(--accent);transition:width .6s ease}
-    .dest-pct{font-size:11px;font-weight:600;color:var(--accent);text-align:right;margin-top:2px}
-    .bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-    .chart-card{background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border);padding:22px}
-    .chart-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px}
-    .chart-label{font-size:10.5px;text-transform:uppercase;letter-spacing:1.1px;font-weight:600;color:var(--text-muted);margin-bottom:3px}
-    .chart-title{font-size:16px;font-weight:700;color:var(--text-primary)}
-    .chart-period{font-size:11px;color:var(--text-muted);background:#f3f4f6;padding:4px 10px;border-radius:99px}
-    .chart-wrap{position:relative;height:200px}
-    .loading-spin{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
-    @keyframes spin{to{transform:rotate(360deg)}}
-    .page-view{display:none}
-    .page-view.active{display:block}
-    #toast{position:fixed;bottom:24px;right:24px;background:#1a1f2e;color:#e5e7eb;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:0 8px 30px rgba(0,0,0,.2);z-index:9999;transform:translateY(80px);opacity:0;transition:all .3s;display:flex;align-items:center;gap:10px}
-    #toast.show{transform:translateY(0);opacity:1}
-    .page-card{background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border);overflow:hidden}
-    .page-card-body{padding:0;overflow-x:auto}
-    .page-card-body table{min-width:600px}
-    .page-card-body thead th{padding:12px 16px}
-    .page-card-body tbody td{padding:12px 16px}
-    .badge-active{background:#d1fae5;color:var(--green);font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px}
-    .badge-inactive{background:#fee2e2;color:var(--red);font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px}
-    .search-box{border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:13px;font-family:inherit;outline:none;width:220px;transition:border-color .18s}
-    .search-box:focus{border-color:var(--accent)}
-    .stat-pill{display:inline-flex;align-items:center;gap:5px;background:#fff7ed;color:var(--accent);font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid #fed7aa}
-    @media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.mid-row{grid-template-columns:1fr}.bottom-row{grid-template-columns:1fr}}
-  </style>
+  <meta name="description" content="Aviral Bajpai — B.Tech AI/ML student, builder, and aspiring software engineer. Portfolio showcasing projects in AI, web development, and cloud technologies." />
+  <meta name="keywords" content="Aviral Bajpai, portfolio, developer, AI, ML, GLA University, software engineer" />
+  <meta property="og:title" content="Aviral Bajpai — Builder · Developer · Problem Solver" />
+  <meta property="og:description" content="B.Tech AI/ML student at GLA University. Building intelligent applications and scalable software solutions." />
+  <title>Aviral Bajpai — Builder · Developer · Problem Solver</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
 <body>
-<nav id="sidebar">
-  <div class="sidebar-logo">
-    <div class="logo-icon">V</div>
-    <div class="logo-text"><strong>VOYX</strong><span>Analytics</span></div>
-  </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-label">Workspace</div>
-    <a class="nav-item active" id="nav-dashboard" onclick="showPage('dashboard')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-      Dashboard
+
+<!-- =============================================
+     NAVBAR
+     ============================================= -->
+<nav id="navbar" aria-label="Main navigation">
+  <div class="nav-inner">
+    <a href="#hero" class="nav-logo" id="nav-logo-link">
+      AB<span class="logo-dot">.</span>
     </a>
-    <a class="nav-item" id="nav-orders" onclick="showPage('orders')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
-      Orders
-    </a>
-    <a class="nav-item" id="nav-products" onclick="showPage('products')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 4.5V12l-9 4.5L3 12V6.5L12 2z"/><path d="M12 12v9M3 6.5l9 5.5 9-5.5"/></svg>
-      Products
-    </a>
-    <a class="nav-item" id="nav-customers" onclick="showPage('customers')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
-      Customers
-    </a>
-    <a class="nav-item" id="nav-destinations" onclick="showPage('destinations')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/></svg>
-      Destinations
-    </a>
-  </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-label">Reports</div>
-    <a class="nav-item" id="nav-performance" onclick="showPage('performance')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-      Performance
-    </a>
-    <a class="nav-item" onclick="exportCSV()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      Exports
-    </a>
-  </div>
-  <div class="sidebar-footer">
-    <div class="conn-indicator">
-      <div class="conn-dot" id="conn-dot"></div>
-      <span id="conn-label">Connecting…</span>
+    <div class="nav-links" role="menubar">
+      <a href="#about"        role="menuitem">About</a>
+      <a href="#skills"       role="menuitem">Skills</a>
+      <a href="#education"    role="menuitem">Education</a>
+      <a href="#projects"     role="menuitem">Projects</a>
+      <a href="#achievements" role="menuitem">Achievements</a>
+      <a href="#contact" class="nav-cta" role="menuitem">Contact</a>
     </div>
+    <button class="nav-hamburger" id="hamburger" aria-label="Toggle mobile menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
   </div>
 </nav>
 
-<div id="main">
-  <header id="top-header">
-    <div>
-      <div class="header-label">Sales Intelligence</div>
-      <div class="header-title" id="page-title">Dashboard</div>
-    </div>
-    <div class="header-right">
-      <span class="last-refresh" id="last-refresh"></span>
-      <div class="live-badge"><div class="live-badge-dot"></div> Live data</div>
-      <button class="header-icon-btn" onclick="refreshAll()" title="Refresh">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
-      </button>
-      <div class="header-avatar">VA</div>
-    </div>
-  </header>
+<!-- Mobile Menu -->
+<nav class="nav-mobile" id="mobile-menu" aria-label="Mobile navigation">
+  <a href="#about"        id="mob-about">About</a>
+  <a href="#skills"       id="mob-skills">Skills</a>
+  <a href="#education"    id="mob-edu">Education</a>
+  <a href="#projects"     id="mob-projects">Projects</a>
+  <a href="#achievements" id="mob-achievements">Achievements</a>
+  <a href="#contact"      id="mob-contact">Contact</a>
+</nav>
 
-  <div id="content">
-    <!-- DASHBOARD -->
-    <div class="page-view active" id="page-dashboard">
-      <div class="section-header">
-        <div>
-          <div class="section-label">Overview</div>
-          <div class="section-title">Sales Performance</div>
-          <div class="section-sub" id="dash-sub">Loading your order data…</div>
-        </div>
-        <div class="date-filter">
-          <label>From</label><input type="date" id="date-from" onchange="applyDateFilter()" />
-          <span style="color:var(--text-muted);font-size:12px">→</span>
-          <label>To</label><input type="date" id="date-to" onchange="applyDateFilter()" />
-        </div>
-      </div>
+<!-- =============================================
+     HERO
+     ============================================= -->
+<section id="hero" aria-labelledby="hero-name">
+  <div class="hero-grid" aria-hidden="true"></div>
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="hero-glow-2" aria-hidden="true"></div>
 
-      <div class="kpi-grid">
-        <div class="kpi-card dark">
-          <div class="kpi-label">Latest Day</div>
-          <div class="kpi-divider"></div>
-          <div class="kpi-value skeleton" id="kv-latest">&nbsp;</div>
-          <div class="kpi-sub skeleton" id="ks-latest">&nbsp;</div>
-          <span class="kpi-badge neutral skeleton" id="kb-latest">&nbsp;</span>
+  <div class="container">
+    <div class="hero-content">
+      <div class="hero-text">
+        <div class="hero-status" aria-label="Status: Open to opportunities">
+          <span class="dot" aria-hidden="true"></span>
+          Open to Internships &amp; Opportunities
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Period Orders</div>
-          <div class="kpi-divider"></div>
-          <div class="kpi-value skeleton" id="kv-period">&nbsp;</div>
-          <div class="kpi-sub skeleton" id="ks-period">&nbsp;</div>
-          <span class="kpi-badge neutral skeleton" id="kb-period">&nbsp;</span>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Net Revenue</div>
-          <div class="kpi-divider"></div>
-          <div class="kpi-value skeleton" id="kv-revenue">&nbsp;</div>
-          <div class="kpi-sub skeleton" id="ks-revenue">&nbsp;</div>
-          <span class="kpi-badge neutral skeleton" id="kb-revenue">&nbsp;</span>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Average Order</div>
-          <div class="kpi-divider"></div>
-          <div class="kpi-value skeleton" id="kv-aov">&nbsp;</div>
-          <div class="kpi-sub skeleton" id="ks-aov">&nbsp;</div>
-          <span class="kpi-badge neutral skeleton" id="kb-aov">&nbsp;</span>
-        </div>
-      </div>
 
-      <div class="mid-row">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-label">Daily Leaderboard</div>
-              <div class="card-title">Sales Representative Performance</div>
-            </div>
-            <button class="btn primary" onclick="loadLeaderboard()">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
-              Recalculate
-            </button>
+        <h1 class="hero-name" id="hero-name">
+          Aviral<br /><span class="accent">Bajpai</span>
+        </h1>
+
+        <p class="hero-tagline">
+          Builder
+          <span class="separator" aria-hidden="true">·</span>
+          Developer
+          <span class="separator" aria-hidden="true">·</span>
+          Problem Solver
+          <span class="separator" aria-hidden="true">·</span>
+          Goal Focused
+        </p>
+
+        <p class="hero-desc">
+          B.Tech AI/ML student at GLA University — passionate about building
+          intelligent, scalable applications that bridge engineering and real-world
+          impact. Currently exploring AI systems, cloud platforms, and full-stack
+          development.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#projects" class="btn btn--primary" id="hero-cta-projects">
+            <i class="ph ph-code" aria-hidden="true"></i>
+            View Projects
+          </a>
+          <a href="#contact" class="btn btn--outline" id="hero-cta-contact">
+            <i class="ph ph-envelope" aria-hidden="true"></i>
+            Contact Me
+          </a>
+        </div>
+
+        <div class="hero-stats" aria-label="Quick stats">
+          <div class="stat-item">
+            <div class="stat-number">GLA<span>.</span></div>
+            <div class="stat-label">University</div>
           </div>
-          <div style="overflow-x:auto">
-            <table>
-              <thead><tr><th>#</th><th>Representative</th><th>Day Orders</th><th>MTD Orders</th><th>MTD Revenue</th><th>AOV</th><th>Share %</th></tr></thead>
-              <tbody id="leaderboard-body"><tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text-muted)"><div class="loading-spin"></div></td></tr></tbody>
-            </table>
+          <div class="stat-item">
+            <div class="stat-number">AI<span>/</span>ML</div>
+            <div class="stat-label">Specialization</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">2025<span>—</span></div>
+            <div class="stat-label">Batch</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number"><span>∞</span></div>
+            <div class="stat-label">Curiosity</div>
           </div>
         </div>
-        <div class="dest-card">
-          <div>
-            <div class="dest-label">Top Destinations</div>
-            <div class="dest-title">Orders by Destination</div>
-            <div class="dest-sub" style="margin-top:4px">Resolved from product coverage / allocated destinations.</div>
-          </div>
-          <div id="dest-list"><div style="text-align:center;padding:20px 0"><div class="loading-spin"></div></div></div>
-        </div>
       </div>
 
-      <div class="bottom-row">
-        <div class="chart-card">
-          <div class="chart-header">
-            <div><div class="chart-label">Daily Summary</div><div class="chart-title">Order Volume</div></div>
-            <span class="chart-period">Last 30 days</span>
-          </div>
-          <div class="chart-wrap"><canvas id="chart-volume"></canvas></div>
+      <!-- Avatar -->
+      <div class="hero-avatar-wrap" aria-hidden="true">
+        <div class="hero-avatar-ring-2"></div>
+        <div class="hero-avatar-ring"></div>
+        <div class="hero-avatar">
+          <span class="avatar-initials">AB</span>
         </div>
-        <div class="chart-card">
-          <div class="chart-header">
-            <div><div class="chart-label">Monthly Summary</div><div class="chart-title">Net Revenue Trend</div></div>
-            <span class="chart-period">Last 12 months</span>
-          </div>
-          <div class="chart-wrap"><canvas id="chart-revenue"></canvas></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ORDERS -->
-    <div class="page-view" id="page-orders">
-      <div class="section-header" style="margin-bottom:20px">
-        <div><div class="section-label">Data</div><div class="section-title">All Orders</div></div>
-        <div style="display:flex;gap:10px;align-items:center">
-          <input class="search-box" id="orders-search" placeholder="Search order…" oninput="filterTable('orders-table','orders-search')" />
-          <span class="stat-pill" id="orders-count-pill">— orders</span>
-        </div>
-      </div>
-      <div class="page-card"><div class="page-card-body">
-        <table id="orders-table">
-          <thead><tr><th>Order No</th><th>Date</th><th>User ID</th><th>Product ID</th><th>Amount</th><th>Discount</th><th>Net</th><th>Created By</th></tr></thead>
-          <tbody id="orders-body"><tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted)"><div class="loading-spin"></div></td></tr></tbody>
-        </table>
-      </div></div>
-    </div>
-
-    <!-- PRODUCTS -->
-    <div class="page-view" id="page-products">
-      <div class="section-header" style="margin-bottom:20px">
-        <div><div class="section-label">Catalog</div><div class="section-title">Products</div></div>
-        <div style="display:flex;gap:10px;align-items:center">
-          <input class="search-box" id="products-search" placeholder="Search product…" oninput="filterTable('products-table','products-search')" />
-          <span class="stat-pill" id="products-count-pill">— products</span>
-        </div>
-      </div>
-      <div class="page-card"><div class="page-card-body">
-        <table id="products-table">
-          <thead><tr><th>ID</th><th>Product Name</th><th>Amount</th><th>Data Limit</th><th>Validity</th><th>Sim Mode</th><th>Operator</th><th>Coverage</th></tr></thead>
-          <tbody id="products-body"><tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted)"><div class="loading-spin"></div></td></tr></tbody>
-        </table>
-      </div></div>
-    </div>
-
-    <!-- CUSTOMERS -->
-    <div class="page-view" id="page-customers">
-      <div class="section-header" style="margin-bottom:20px">
-        <div><div class="section-label">Users</div><div class="section-title">Customers</div></div>
-        <div style="display:flex;gap:10px;align-items:center">
-          <input class="search-box" id="customers-search" placeholder="Search customer…" oninput="filterTable('customers-table','customers-search')" />
-          <span class="stat-pill" id="customers-count-pill">— customers</span>
-        </div>
-      </div>
-      <div class="page-card"><div class="page-card-body">
-        <table id="customers-table">
-          <thead><tr><th>User ID</th><th>Name</th><th>Country Code</th><th>Mobile</th><th>Role</th><th>Created</th></tr></thead>
-          <tbody id="customers-body"><tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)"><div class="loading-spin"></div></td></tr></tbody>
-        </table>
-      </div></div>
-    </div>
-
-    <!-- DESTINATIONS -->
-    <div class="page-view" id="page-destinations">
-      <div class="section-header" style="margin-bottom:20px">
-        <div><div class="section-label">Coverage</div><div class="section-title">Destinations</div></div>
-        <div style="display:flex;gap:10px;align-items:center">
-          <input class="search-box" id="destinations-search" placeholder="Search destination…" oninput="filterTable('destinations-table','destinations-search')" />
-          <span class="stat-pill" id="destinations-count-pill">— destinations</span>
-        </div>
-      </div>
-      <div class="page-card"><div class="page-card-body">
-        <table id="destinations-table">
-          <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Status</th><th>Included Destinations</th></tr></thead>
-          <tbody id="destinations-body"><tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)"><div class="loading-spin"></div></td></tr></tbody>
-        </table>
-      </div></div>
-    </div>
-
-    <!-- PERFORMANCE -->
-    <div class="page-view" id="page-performance">
-      <div class="section-header" style="margin-bottom:20px">
-        <div><div class="section-label">Reports</div><div class="section-title">Performance Analytics</div></div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
-        <div class="chart-card">
-          <div class="chart-header"><div><div class="chart-label">Revenue</div><div class="chart-title">Monthly Breakdown</div></div><span class="chart-period">Last 12 months</span></div>
-          <div class="chart-wrap"><canvas id="chart-perf-rev"></canvas></div>
-        </div>
-        <div class="chart-card">
-          <div class="chart-header"><div><div class="chart-label">Orders</div><div class="chart-title">Daily Volume</div></div><span class="chart-period">Last 30 days</span></div>
-          <div class="chart-wrap"><canvas id="chart-perf-orders"></canvas></div>
-        </div>
-      </div>
-      <div class="chart-card">
-        <div class="chart-header"><div><div class="chart-label">Products</div><div class="chart-title">Revenue by Product</div></div></div>
-        <div class="chart-wrap" style="height:240px"><canvas id="chart-perf-prod"></canvas></div>
       </div>
     </div>
   </div>
-</div>
+</section>
 
-<div id="toast"><span id="toast-icon">✓</span><span id="toast-msg">Updated</span></div>
+<!-- =============================================
+     ABOUT
+     ============================================= -->
+<section id="about" class="section" aria-labelledby="about-title">
+  <div class="container">
+    <div class="about-grid">
+      <!-- Visual / Card -->
+      <div class="about-visual fade-left">
+        <div class="about-card">
+          <div class="about-card-title">Currently focused on</div>
+          <div class="focus-list">
+            <div class="focus-item">
+              <div class="focus-icon" aria-hidden="true">🧠</div>
+              <div>Building intelligent, AI-powered applications with real-world applicability and measurable impact.</div>
+            </div>
+            <div class="focus-item">
+              <div class="focus-icon" aria-hidden="true">☁️</div>
+              <div>Deepening expertise in cloud platforms — particularly Microsoft Azure — and scalable system design.</div>
+            </div>
+            <div class="focus-item">
+              <div class="focus-icon" aria-hidden="true">⚙️</div>
+              <div>Mastering advanced software engineering practices: clean architecture, APIs, and automation workflows.</div>
+            </div>
+            <div class="focus-item">
+              <div class="focus-icon" aria-hidden="true">🚀</div>
+              <div>Competing in hackathons, contributing to open-source projects, and collaborating with ambitious builders.</div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-<script>
-const SUPA_URL = 'https://beayjvjvoeqhzmufcwbx.supabase.co';
-const SUPA_KEY = 'sb_publishable_YSJp4hDMCkfpIRq2pu0wSA_POzcwSot';
-const { createClient } = supabase;
-const sb = createClient(SUPA_URL, SUPA_KEY);
+      <!-- Text -->
+      <div class="about-text fade-right">
+        <div class="section-label">About Me</div>
+        <h2 class="section-title" id="about-title">Turning ideas into<br />scalable products</h2>
 
-let allOrders=[], allProducts=[], allUsers=[], allDestinations=[];
-let chartVolume, chartRevenue, chartPerfRev, chartPerfOrders, chartPerfProd;
-let currentPage='dashboard';
+        <p>
+          I'm an undergraduate B.Tech student specializing in Artificial Intelligence &amp;
+          Machine Learning at GLA University, Mathura. I'm driven by a deep curiosity
+          for technology and a passion for building solutions that address real-world challenges.
+        </p>
+        <p>
+          My interests span across full-stack development, software engineering,
+          cloud computing, data analytics, and intelligent automation systems.
+          I thrive at the intersection of engineering and product thinking — turning
+          abstract ideas into practical, scalable tools.
+        </p>
+        <p>
+          Beyond code, I value collaboration, leadership, and continuous growth. I actively
+          seek out hackathons, open-source opportunities, and ambitious teams where I
+          can contribute meaningfully and learn relentlessly.
+        </p>
 
-function showPage(page){
-  document.querySelectorAll('.page-view').forEach(v=>v.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-  document.getElementById('page-'+page).classList.add('active');
-  document.getElementById('nav-'+page)?.classList.add('active');
-  const titles={dashboard:'Dashboard',orders:'Orders',products:'Products',customers:'Customers',destinations:'Destinations',performance:'Performance'};
-  document.getElementById('page-title').textContent=titles[page]||page;
-  currentPage=page;
-  if(page==='orders') renderOrdersPage();
-  else if(page==='products') renderProductsPage();
-  else if(page==='customers') renderCustomersPage();
-  else if(page==='destinations') renderDestinationsPage();
-  else if(page==='performance') renderPerformancePage();
-}
+        <div class="about-highlights">
+          <span class="badge">🎓 GLA University</span>
+          <span class="badge badge--cyan">⚡ B.Tech AI/ML</span>
+          <span class="badge">📍 Mathura, India</span>
+          <span class="badge badge--green">✅ Azure Certified</span>
+        </div>
 
-function showToast(msg,icon='✓'){
-  document.getElementById('toast-msg').textContent=msg;
-  document.getElementById('toast-icon').textContent=icon;
-  const t=document.getElementById('toast');
-  t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'),3000);
-}
+        <a href="#contact" class="btn btn--outline-dark" id="about-cta">
+          <i class="ph ph-paper-plane-tilt" aria-hidden="true"></i>
+          Get In Touch
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
 
-async function fetchAll(){
-  try{
-    const [o,p,u,d]=await Promise.all([
-      sb.from('orders').select('*'),
-      sb.from('products').select('*'),
-      sb.from('users').select('*'),
-      sb.from('destinations').select('*')
-    ]);
-    if(o.error) throw o.error;
-    allOrders=o.data||[];
-    allProducts=p.data||[];
-    allUsers=u.data||[];
-    allDestinations=d.data||[];
-    document.getElementById('conn-dot').className='conn-dot live';
-    document.getElementById('conn-label').textContent='Supabase live';
-    document.getElementById('last-refresh').textContent='Updated '+new Date().toLocaleTimeString();
-    return true;
-  }catch(err){
-    console.error(err);
-    document.getElementById('conn-dot').className='conn-dot error';
-    document.getElementById('conn-label').textContent='Connection error';
-    return false;
-  }
-}
+<!-- =============================================
+     SKILLS
+     ============================================= -->
+<section id="skills" class="section section--alt" aria-labelledby="skills-title">
+  <div class="container">
+    <div class="section-header section-header--center fade-up">
+      <div class="section-label">Technical Skills</div>
+      <h2 class="section-title" id="skills-title">Tools of the Trade</h2>
+      <p class="section-subtitle">
+        A curated set of technologies I work with — from frontend interfaces to
+        ML models and cloud infrastructure.
+      </p>
+    </div>
 
-function initDates(){
-  const to=new Date(),from=new Date();
-  from.setDate(from.getDate()-30);
-  document.getElementById('date-from').value=from.toISOString().slice(0,10);
-  document.getElementById('date-to').value=to.toISOString().slice(0,10);
-}
+    <div class="skills-grid stagger">
+      <!-- Programming -->
+      <article class="skill-category fade-up" aria-label="Programming Languages">
+        <div class="skill-cat-header">
+          <div class="skill-cat-icon" aria-hidden="true">💻</div>
+          <div class="skill-cat-name">Programming</div>
+        </div>
+        <div class="skill-tags">
+          <span class="skill-tag">Python</span>
+          <span class="skill-tag">JavaScript</span>
+          <span class="skill-tag">HTML5</span>
+          <span class="skill-tag">CSS3</span>
+        </div>
+      </article>
 
-function getFiltered(){
-  const from=document.getElementById('date-from').value;
-  const to=document.getElementById('date-to').value;
-  if(!from&&!to) return allOrders;
-  return allOrders.filter(o=>{
-    if(!o.order_date_time) return true;
-    return (!from||o.order_date_time>=from)&&(!to||o.order_date_time<=to);
-  });
-}
+      <!-- Backend -->
+      <article class="skill-category fade-up" aria-label="Backend Development">
+        <div class="skill-cat-header">
+          <div class="skill-cat-icon" aria-hidden="true">⚙️</div>
+          <div class="skill-cat-name">Backend</div>
+        </div>
+        <div class="skill-tags">
+          <span class="skill-tag">Django</span>
+          <span class="skill-tag">FastAPI</span>
+          <span class="skill-tag">REST APIs</span>
+          <span class="skill-tag">Pydantic</span>
+        </div>
+      </article>
 
-function applyDateFilter(){ updateDashboard(); }
+      <!-- AI / ML -->
+      <article class="skill-category fade-up" aria-label="AI and Machine Learning">
+        <div class="skill-cat-header">
+          <div class="skill-cat-icon" aria-hidden="true">🧠</div>
+          <div class="skill-cat-name">AI / Machine Learning</div>
+        </div>
+        <div class="skill-tags">
+          <span class="skill-tag">Scikit-learn</span>
+          <span class="skill-tag">Pandas</span>
+          <span class="skill-tag">NumPy</span>
+          <span class="skill-tag">Random Forest</span>
+        </div>
+      </article>
 
-function rmSk(id){
-  const el=document.getElementById(id);
-  el.classList.remove('skeleton');
-  return el;
-}
+      <!-- Cloud -->
+      <article class="skill-category fade-up" aria-label="Cloud Technologies">
+        <div class="skill-cat-header">
+          <div class="skill-cat-icon" aria-hidden="true">☁️</div>
+          <div class="skill-cat-name">Cloud</div>
+        </div>
+        <div class="skill-tags">
+          <span class="skill-tag">Microsoft Azure</span>
+          <span class="skill-tag">Cloud Computing</span>
+          <span class="skill-tag">AZ-900</span>
+        </div>
+      </article>
 
-function fmt(n){ return new Intl.NumberFormat('en-IN',{maximumFractionDigits:0}).format(n); }
-function fmtM(n){ return '\u20B9'+new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n); }
+      <!-- Tools -->
+      <article class="skill-category fade-up" aria-label="Tools and Platforms">
+        <div class="skill-cat-header">
+          <div class="skill-cat-icon" aria-hidden="true">🛠️</div>
+          <div class="skill-cat-name">Tools &amp; Platforms</div>
+        </div>
+        <div class="skill-tags">
+          <span class="skill-tag">Git &amp; GitHub</span>
+          <span class="skill-tag">Canva</span>
+          <span class="skill-tag">Antigravity</span>
+          <span class="skill-tag">VS Code</span>
+        </div>
+      </article>
 
-function updateKPIs(){
-  const filtered=getFiltered();
-  const today=new Date().toISOString().slice(0,10);
-  const todayOrds=allOrders.filter(o=>o.order_date_time===today);
-  const todayRev=todayOrds.reduce((s,o)=>s+(o.amount||0)-(o.discount_amount||0),0);
-  const periodRev=filtered.reduce((s,o)=>s+(o.amount||0)-(o.discount_amount||0),0);
-  const aov=filtered.length?periodRev/filtered.length:0;
-  const uniqueCust=new Set(filtered.map(o=>o.user_id)).size;
+      <!-- Frontend -->
+      <article class="skill-category fade-up" aria-label="Frontend Technologies">
+        <div class="skill-cat-header">
+          <div class="skill-cat-icon" aria-hidden="true">🎨</div>
+          <div class="skill-cat-name">Frontend</div>
+        </div>
+        <div class="skill-tags">
+          <span class="skill-tag">React 18</span>
+          <span class="skill-tag">Axios</span>
+          <span class="skill-tag">Responsive Design</span>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
 
-  rmSk('kv-latest').textContent=fmt(todayOrds.length);
-  rmSk('ks-latest').textContent='orders on '+today+' \u2022 '+fmtM(todayRev)+' net revenue';
-  const kb1=rmSk('kb-latest');
-  kb1.textContent=todayOrds.length>0?'\u2191 Active':'No orders';
-  kb1.className='kpi-badge '+(todayOrds.length>0?'up':'neutral');
+<!-- =============================================
+     EDUCATION
+     ============================================= -->
+<section id="education" class="section" aria-labelledby="edu-title">
+  <div class="container">
+    <div class="section-header fade-up">
+      <div class="section-label">Education</div>
+      <h2 class="section-title" id="edu-title">Academic Foundation</h2>
+      <p class="section-subtitle">
+        A strong academic track record across science, mathematics, and engineering disciplines.
+      </p>
+    </div>
 
-  rmSk('kv-period').textContent=fmt(filtered.length);
-  rmSk('ks-period').textContent='orders in selected period';
-  const kb2=rmSk('kb-period');
-  kb2.textContent=filtered.length>0?'\u2191 '+filtered.length+' orders':'0 orders';
-  kb2.className='kpi-badge '+(filtered.length>0?'up':'neutral');
+    <div class="timeline">
+      <!-- GLA University -->
+      <div class="timeline-item fade-left">
+        <div class="timeline-dot" aria-hidden="true"></div>
+        <div class="timeline-card">
+          <div class="timeline-period">2025 — 2029</div>
+          <div class="timeline-inst">GLA University, Mathura</div>
+          <div class="timeline-degree">Bachelor of Technology — AI &amp; Machine Learning</div>
+          <div class="timeline-detail">
+            Pursuing a full-time B.Tech degree with a specialization in Artificial Intelligence
+            and Machine Learning. Actively involved in technical projects, hackathons, and
+            collaborative engineering challenges.
+          </div>
+          <div class="score-badges">
+            <span class="badge badge--cyan">AI / ML Specialization</span>
+            <span class="badge">Current Student</span>
+          </div>
+        </div>
+      </div>
 
-  rmSk('kv-revenue').textContent=fmtM(periodRev);
-  rmSk('ks-revenue').textContent='amount less discounts';
-  const kb3=rmSk('kb-revenue');
-  kb3.textContent=periodRev>0?'\u2191 Positive':'Zero';
-  kb3.className='kpi-badge '+(periodRev>0?'up':'neutral');
+      <!-- Class 12 -->
+      <div class="timeline-item fade-left">
+        <div class="timeline-dot" aria-hidden="true"></div>
+        <div class="timeline-card">
+          <div class="timeline-period">Class 12 — Science Stream</div>
+          <div class="timeline-inst">City Montessori School, Lucknow</div>
+          <div class="timeline-degree">Higher Secondary — PCM with Computer Science</div>
+          <div class="timeline-detail">
+            Completed higher secondary education with a strong foundation in Physics,
+            Chemistry, and Mathematics.
+          </div>
+          <div class="score-badges">
+            <span class="badge badge--green">88.75%</span>
+            <span class="badge">Science Stream</span>
+          </div>
+        </div>
+      </div>
 
-  rmSk('kv-aov').textContent=fmtM(aov);
-  rmSk('ks-aov').textContent='revenue per order';
-  const kb4=rmSk('kb-aov');
-  kb4.textContent='Customers \u2014 '+uniqueCust;
-  kb4.className='kpi-badge neutral';
+      <!-- Class 10 -->
+      <div class="timeline-item fade-left">
+        <div class="timeline-dot" aria-hidden="true"></div>
+        <div class="timeline-card">
+          <div class="timeline-period">Class 10 — Secondary</div>
+          <div class="timeline-inst">City Montessori School, Lucknow</div>
+          <div class="timeline-degree">Secondary School Certificate (ICSE)</div>
+          <div class="timeline-detail">
+            Demonstrated consistent academic excellence with a high percentage score
+            across all subjects including mathematics and sciences.
+          </div>
+          <div class="score-badges">
+            <span class="badge badge--green">92%</span>
+            <span class="badge">All India Rank</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
-  document.getElementById('dash-sub').textContent=filtered.length+' orders \u2022 '+fmtM(periodRev)+' net revenue in selected period';
-}
+<!-- =============================================
+     PROJECTS
+     ============================================= -->
+<section id="projects" class="section section--alt" aria-labelledby="proj-title">
+  <div class="container">
+    <div class="section-header fade-up">
+      <div class="section-label">Projects</div>
+      <h2 class="section-title" id="proj-title">Featured Work</h2>
+      <p class="section-subtitle">
+        Turning a plain resume into a polished, deployable developer portfolio — automatically.
+      </p>
+    </div>
 
-function loadLeaderboard(){
-  const tbody=document.getElementById('leaderboard-body');
-  const today=new Date().toISOString().slice(0,10);
-  const mtdStart=new Date(); mtdStart.setDate(1);
-  const mtd=mtdStart.toISOString().slice(0,10);
-  const repMap={};
-  allOrders.forEach(o=>{
-    const rep=o.created_by??o.user_id??0;
-    if(!repMap[rep]) repMap[rep]={day:0,mtd:0,mtdRev:0};
-    if(o.order_date_time===today) repMap[rep].day++;
-    if(o.order_date_time>=mtd){repMap[rep].mtd++;repMap[rep].mtdRev+=(o.amount||0)-(o.discount_amount||0);}
-  });
-  const totalRev=Object.values(repMap).reduce((s,r)=>s+r.mtdRev,0);
-  const rows=Object.entries(repMap).map(([id,r])=>({id,...r,aov:r.mtd?r.mtdRev/r.mtd:0,share:totalRev?(r.mtdRev/totalRev*100):0})).sort((a,b)=>b.mtdRev-a.mtdRev).slice(0,10);
-  if(!rows.length){tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted)">No order data yet</td></tr>';return;}
-  const userById={};
-  allUsers.forEach(u=>{userById[u.user_id]=u.name;});
-  tbody.innerHTML=rows.map((r,i)=>`<tr><td style="color:var(--text-muted);font-size:12px;font-weight:600">${i+1}</td><td style="font-weight:600">${userById[r.id]||'Rep #'+r.id}</td><td style="font-weight:700">${r.day}</td><td style="font-weight:700">${r.mtd}</td><td style="font-weight:700;color:var(--green)">${fmtM(r.mtdRev)}</td><td style="font-size:12px">${fmtM(r.aov)}</td><td style="font-size:12px;color:var(--text-muted)">${r.share.toFixed(1)}%</td></tr>`).join('');
-}
+    <!-- Featured Project Card -->
+    <article class="featured-project fade-up" aria-labelledby="proj-main-title">
+      <div class="project-top-bar" aria-hidden="true"></div>
+      <div class="project-inner">
+        <!-- Left: Main info -->
+        <div class="project-main">
+          <div class="project-label">Featured Project</div>
+          <h3 class="project-title" id="proj-main-title">
+            <a
+              href="https://github.com/aviralbajpai171280-droid/aiml-bootcamp-2026/blob/main/Resume_To_Portfolio_Generator"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Resume_To_Portfolio_Generator</a>
+          </h3>
+          <p class="project-desc">
+            Resume_To_Portfolio_Generator transforms a plain resume into a fully
+            designed, responsive portfolio website. It parses the key sections of a
+            resume — profile, skills, education, projects, and achievements — and maps
+            them into a clean, ready-to-publish personal site.
+          </p>
+          <p class="project-desc">
+            The tool outputs a self-contained frontend built with HTML, CSS, and
+            JavaScript, so anyone can go from a static document to a live portfolio in
+            minutes — no manual coding required.
+          </p>
+          <div class="project-actions">
+            <a
+              href="https://github.com/aviralbajpai171280-droid/aiml-bootcamp-2026.git"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn--outline"
+              id="proj-github-btn"
+              aria-label="View Resume_To_Portfolio_Generator on GitHub"
+            >
+              <i class="ph ph-github-logo" aria-hidden="true"></i>
+              View on GitHub
+            </a>
+            <span class="badge badge--green" style="padding: 8px 16px; font-size: 0.78rem;">Web + Automation</span>
+          </div>
+        </div>
 
-const FLAG_MAP={'IN':'\uD83C\uDDEE\uD83C\uDDF3','US':'\uD83C\uDDFA\uD83C\uDDF8','GB':'\uD83C\uDDEC\uD83C\uDDE7','AE':'\uD83C\uDDE6\uD83C\uDDEA','SG':'\uD83C\uDDF8\uD83C\uDDEC','AU':'\uD83C\uDDE6\uD83C\uDDFA','CA':'\uD83C\uDDE8\uD83C\uDDE6','DE':'\uD83C\uDDE9\uD83C\uDDEA','FR':'\uD83C\uDDEB\uD83C\uDDF7','JP':'\uD83C\uDDEF\uD83C\uDDF5','TH':'\uD83C\uDDF9\uD83C\uDDED','MY':'\uD83C\uDDF2\uD83C\uDDFE','ID':'\uD83C\uDDEE\uD83C\uDDE9','PH':'\uD83C\uDDF5\uD83C\uDDED','BD':'\uD83C\uDDE7\uD83C\uDDE9','PK':'\uD83C\uDDF5\uD83C\uDDF0','NP':'\uD83C\uDDF3\uD83C\uDDF5','LK':'\uD83C\uDDF1\uD83C\uDDF0','QA':'\uD83C\uDDF6\uD83C\uDDE6','KW':'\uD83C\uDDF0\uD83C\uDDFC','SA':'\uD83C\uDDF8\uD83C\uDDE6','OM':'\uD83C\uDDF4\uD83C\uDDF2','BH':'\uD83C\uDDE7\uD83C\uDDED','IT':'\uD83C\uDDEE\uD83C\uDDF9','ES':'\uD83C\uDDEA\uD83C\uDDF8','NL':'\uD83C\uDDF3\uD83C\uDDF1','CH':'\uD83C\uDDE8\uD83C\uDDED'};
+        <!-- Right: Tech + Scalability -->
+        <div class="project-sidebar">
+          <div class="project-tech-block">
+            <div class="project-tech-title">Technology Stack</div>
+            <div class="tech-group">
+              <div class="tech-group-label">Core</div>
+              <div class="tech-pills">
+                <span class="tech-pill">Python</span>
+              </div>
+            </div>
+            <div class="tech-group">
+              <div class="tech-group-label">Frontend Output</div>
+              <div class="tech-pills">
+                <span class="tech-pill">HTML5</span>
+                <span class="tech-pill">CSS3</span>
+                <span class="tech-pill">JavaScript</span>
+              </div>
+            </div>
+            <div class="tech-group">
+              <div class="tech-group-label">Tooling</div>
+              <div class="tech-pills">
+                <span class="tech-pill">Git &amp; GitHub</span>
+                <span class="tech-pill">VS Code</span>
+              </div>
+            </div>
+          </div>
 
-function loadDestinations(){
-  const destEl=document.getElementById('dest-list');
-  const prodDestMap={};
-  allProducts.forEach(p=>{prodDestMap[p.prod_id]=(p.coverageDestinations||p.allocatedDestinations||'').split(',').map(d=>d.trim()).filter(Boolean);});
-  const destCount={};
-  allOrders.forEach(o=>{(prodDestMap[o.product_id]||[]).forEach(d=>{if(d)destCount[d]=(destCount[d]||0)+1;});});
-  const entries=Object.entries(destCount).sort((a,b)=>b[1]-a[1]).slice(0,7);
-  const maxVal=entries[0]?.[1]||1;
-  if(!entries.length){
-    const fallback=allDestinations.slice(0,7);
-    if(!fallback.length){destEl.innerHTML='<div style="color:#6b7280;font-size:13px;padding:16px 0">No destination data</div>';return;}
-    destEl.innerHTML=fallback.map(d=>{const code=(d.destination_id||'').slice(0,2).toUpperCase();const flag=FLAG_MAP[code]||'\uD83C\uDF0D';return`<div class="dest-item"><div class="dest-flag">${flag}</div><div class="dest-info"><div class="dest-name">${d.destination_name||d.destination_id||'—'}</div><div class="dest-orders">—</div></div><div class="dest-bar-wrap"><div class="dest-bar-bg"><div class="dest-bar-fill" style="width:0%"></div></div><div class="dest-pct">0%</div></div></div>`;}).join('');
-    return;
-  }
-  destEl.innerHTML=entries.map(([id,count])=>{const info=allDestinations.find(d=>d.destination_id===id||d.destination_name===id);const name=info?.destination_name||id;const code=id?.slice(0,2)?.toUpperCase();const flag=FLAG_MAP[code]||'\uD83C\uDF0D';const pct=((count/maxVal)*100).toFixed(0);return`<div class="dest-item"><div class="dest-flag">${flag}</div><div class="dest-info"><div class="dest-name">${name}</div><div class="dest-orders">${count} order${count!==1?'s':''}</div></div><div class="dest-bar-wrap"><div class="dest-bar-bg"><div class="dest-bar-fill" style="width:${pct}%"></div></div><div class="dest-pct">${pct}%</div></div></div>`;}).join('');
-}
+          <div class="project-scalability">
+            <div class="project-scalability-title">
+              <i class="ph ph-chart-line-up" aria-hidden="true"></i>
+              Future Scalability
+            </div>
+            <div class="scalability-list">
+              <div class="scalability-item">Multiple portfolio themes and templates</div>
+              <div class="scalability-item">One-click deploy to GitHub Pages / Netlify</div>
+              <div class="scalability-item">AI-assisted content and wording suggestions</div>
+              <div class="scalability-item">PDF and DOCX resume import</div>
+              <div class="scalability-item">Custom domain support</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
 
-Chart.defaults.font.family='Inter';
+<!-- =============================================
+     ACHIEVEMENTS
+     ============================================= -->
+<section id="achievements" class="section" aria-labelledby="ach-title">
+  <div class="container">
+    <div class="section-header section-header--center fade-up">
+      <div class="section-label">Achievements &amp; Certifications</div>
+      <h2 class="section-title" id="ach-title">Recognition &amp; Credentials</h2>
+      <p class="section-subtitle">
+        Industry-recognized certifications and competitive achievements that validate
+        technical skills and commitment to learning.
+      </p>
+    </div>
 
-function buildVolumeChart(){
-  const ctx=document.getElementById('chart-volume').getContext('2d');
-  const days30=[]; for(let i=29;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days30.push(d.toISOString().slice(0,10));}
-  const cMap={}; allOrders.forEach(o=>{if(o.order_date_time)cMap[o.order_date_time]=(cMap[o.order_date_time]||0)+1;});
-  const data=days30.map(d=>cMap[d]||0);
-  const labels=days30.map(d=>{const[,m,day]=d.split('-');return`${day}/${m}`;});
-  if(chartVolume) chartVolume.destroy();
-  chartVolume=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Orders',data,backgroundColor:'rgba(249,115,22,.85)',borderRadius:5,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:10,font:{size:10}}},y:{grid:{color:'#f3f4f6'},ticks:{font:{size:10},stepSize:1}}}}});
-}
+    <div class="achievements-grid stagger">
+      <!-- Azure AZ-900 -->
+      <article class="achievement-card fade-up" aria-label="Microsoft Azure AZ-900 Certification">
+        <div class="achievement-icon" aria-hidden="true">☁️</div>
+        <div>
+          <div class="achievement-title">Microsoft Azure Fundamentals</div>
+          <div class="achievement-desc">
+            Earned the AZ-900 certification from Microsoft, demonstrating foundational
+            knowledge of cloud concepts, Azure services, pricing, SLA, and governance
+            tools. Validates cloud literacy for modern software engineering roles.
+          </div>
+        </div>
+        <div class="achievement-meta">
+          <span class="badge">Microsoft Certified</span>
+          <span class="badge badge--cyan">AZ-900</span>
+          <span class="badge badge--green">Cloud Fundamentals</span>
+        </div>
+      </article>
 
-function buildRevenueChart(){
-  const ctx=document.getElementById('chart-revenue').getContext('2d');
-  const months=[]; for(let i=11;i>=0;i--){const d=new Date();d.setMonth(d.getMonth()-i);months.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`);}
-  const revMap={}; allOrders.forEach(o=>{if(!o.order_date_time)return;const m=o.order_date_time.slice(0,7);revMap[m]=(revMap[m]||0)+(o.amount||0)-(o.discount_amount||0);});
-  const data=months.map(m=>+(revMap[m]||0).toFixed(2));
-  const labels=months.map(m=>{const[y,mo]=m.split('-');return['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+mo-1]+' '+y.slice(2);});
-  if(chartRevenue) chartRevenue.destroy();
-  const g=ctx.createLinearGradient(0,0,0,200);g.addColorStop(0,'rgba(16,185,129,.3)');g.addColorStop(1,'rgba(16,185,129,0)');
-  chartRevenue=new Chart(ctx,{type:'line',data:{labels,datasets:[{label:'Net Revenue',data,borderColor:'#10b981',backgroundColor:g,tension:.4,fill:true,pointRadius:3,pointBackgroundColor:'#10b981'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{grid:{color:'#f3f4f6'},ticks:{font:{size:10},callback:v=>'\u20B9'+fmt(v)}}}}});
-}
+      <!-- Pitchathon -->
+      <article class="achievement-card fade-up" aria-label="Atal Pitchathon Achievement">
+        <div class="achievement-icon" aria-hidden="true">🏆</div>
+        <div>
+          <div class="achievement-title">12-Hour Pitchathon — Atal Innovation Mission</div>
+          <div class="achievement-desc">
+            Successfully completed an intensive 12-hour Pitchathon, developing and
+            presenting an innovative solution under competitive time constraints.
+            Demonstrated product thinking, problem-solving, and communication skills
+            in a high-pressure startup-style environment.
+          </div>
+        </div>
+        <div class="achievement-meta">
+          <span class="badge">Atal Innovation</span>
+          <span class="badge badge--cyan">12-Hour Sprint</span>
+          <span class="badge badge--green">Completed</span>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
 
-function updateDashboard(){
-  updateKPIs();
-  loadLeaderboard();
-  loadDestinations();
-  buildVolumeChart();
-  buildRevenueChart();
-}
+<!-- =============================================
+     EXPERIENCE
+     ============================================= -->
+<section id="experience" class="section section--alt" aria-labelledby="exp-title">
+  <div class="container">
+    <div class="section-header fade-up">
+      <div class="section-label">Experience</div>
+      <h2 class="section-title" id="exp-title">Professional Journey</h2>
+    </div>
 
-function renderOrdersPage(){
-  const tbody=document.getElementById('orders-body');
-  document.getElementById('orders-count-pill').textContent=allOrders.length+' orders';
-  if(!allOrders.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted)">No orders found</td></tr>';return;}
-  tbody.innerHTML=allOrders.map(o=>`<tr><td style="font-weight:700">${o.order_no??'—'}</td><td>${o.order_date_time??'—'}</td><td>${o.user_id??'—'}</td><td>${o.product_id??'—'}</td><td>${o.amount!=null?fmtM(o.amount):'—'}</td><td style="color:var(--red)">${o.discount_amount!=null?fmtM(o.discount_amount):'—'}</td><td style="font-weight:700;color:var(--green)">${(o.amount!=null&&o.discount_amount!=null)?fmtM(o.amount-o.discount_amount):'—'}</td><td>${o.created_by??'—'}</td></tr>`).join('');
-}
+    <div class="experience-empty fade-up">
+      <div class="experience-empty-icon">🛠️</div>
+      <h3>Currently Building</h3>
+      <p>
+        Actively seeking internship and project opportunities in software engineering,
+        AI/ML, and product development. Open to remote, hybrid, and on-site roles.
+      </p>
+      <div class="building-blocks">
+        <span class="badge">Open to Internships</span>
+        <span class="badge badge--cyan">Remote / On-site</span>
+        <span class="badge badge--green">AI / Software Engineering</span>
+      </div>
+    </div>
+  </div>
+</section>
 
-function renderProductsPage(){
-  const tbody=document.getElementById('products-body');
-  document.getElementById('products-count-pill').textContent=allProducts.length+' products';
-  if(!allProducts.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted)">No products found</td></tr>';return;}
-  tbody.innerHTML=allProducts.map(p=>`<tr><td style="font-weight:700">${p.prod_id??'—'}</td><td style="font-weight:600">${p.productName??'—'}</td><td style="font-weight:700;color:var(--green)">${p.amount!=null?fmtM(p.amount):'—'}</td><td>${p.data_limit!=null?p.data_limit+' MB':'—'}</td><td>${p.validity!=null?p.validity+' days':'—'}</td><td>${p.simMode??'—'}</td><td>${p.operatorId??'—'}</td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--text-muted)">${p.coverageDestinations??'—'}</td></tr>`).join('');
-}
+<!-- =============================================
+     CONTACT
+     ============================================= -->
+<section id="contact" class="section section--dark" aria-labelledby="contact-title">
+  <div class="container">
+    <div class="contact-grid">
+      <!-- Info side -->
+      <div class="fade-left">
+        <div class="section-label" style="color: var(--cyan);">Get In Touch</div>
+        <h2 class="section-title" id="contact-title" style="color: #fff;">
+          Let's build<br />something great
+        </h2>
+        <p class="section-subtitle" style="color: rgba(255,255,255,0.55); margin-bottom: 36px;">
+          Whether you have a project idea, internship opportunity, or just want to
+          connect — I'm always open to a conversation.
+        </p>
 
-function renderCustomersPage(){
-  const tbody=document.getElementById('customers-body');
-  document.getElementById('customers-count-pill').textContent=allUsers.length+' customers';
-  if(!allUsers.length){tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">No customers found</td></tr>';return;}
-  tbody.innerHTML=allUsers.map(u=>`<tr><td style="font-weight:700">${u.user_id??'—'}</td><td style="font-weight:600">${u.name??'—'}</td><td>${u.country_code!=null?'+'+u.country_code:'—'}</td><td>${u.mobile??'—'}</td><td>${u.user_role??'—'}</td><td>${u.created_dateTime??'—'}</td></tr>`).join('');
-}
+        <div class="contact-info">
+          <a href="mailto:aviralbajpai171280@gmail.com" class="contact-item" id="contact-email-link" aria-label="Send email to Aviral Bajpai">
+            <div class="contact-item-icon" aria-hidden="true">
+              <i class="ph ph-envelope"></i>
+            </div>
+            <div>
+              <div class="contact-item-label">Email</div>
+              <div class="contact-item-value">aviralbajpai171280@gmail.com</div>
+            </div>
+          </a>
 
-function renderDestinationsPage(){
-  const tbody=document.getElementById('destinations-body');
-  document.getElementById('destinations-count-pill').textContent=allDestinations.length+' destinations';
-  if(!allDestinations.length){tbody.innerHTML='<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">No destinations found</td></tr>';return;}
-  tbody.innerHTML=allDestinations.map(d=>{const code=(d.destination_id||'').slice(0,2).toUpperCase();const flag=FLAG_MAP[code]||'\uD83C\uDF0D';const active=d.is_active===1||d.is_active==='1';return`<tr><td style="font-weight:700">${flag} ${d.destination_id??'—'}</td><td style="font-weight:600">${d.destination_name??'—'}</td><td>${d.destination_type??'—'}</td><td><span class="${active?'badge-active':'badge-inactive'}">${active?'Active':'Inactive'}</span></td><td style="max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--text-muted)">${d.included_destinations??'—'}</td></tr>`;}).join('');
-}
+          <div class="contact-item" aria-label="Phone number">
+            <div class="contact-item-icon" aria-hidden="true">
+              <i class="ph ph-phone"></i>
+            </div>
+            <div>
+              <div class="contact-item-label">Phone</div>
+              <div class="contact-item-value">+91 8887966902</div>
+            </div>
+          </div>
 
-function renderPerformancePage(){
-  const months=[]; for(let i=11;i>=0;i--){const d=new Date();d.setMonth(d.getMonth()-i);months.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`);}
-  const revMap={}; allOrders.forEach(o=>{if(!o.order_date_time)return;const m=o.order_date_time.slice(0,7);revMap[m]=(revMap[m]||0)+(o.amount||0)-(o.discount_amount||0);});
-  const revData=months.map(m=>+(revMap[m]||0).toFixed(2));
-  const mLabels=months.map(m=>{const[y,mo]=m.split('-');return['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+mo-1]+' '+y.slice(2);});
-  const ctx1=document.getElementById('chart-perf-rev').getContext('2d');
-  if(chartPerfRev) chartPerfRev.destroy();
-  const g1=ctx1.createLinearGradient(0,0,0,200);g1.addColorStop(0,'rgba(59,130,246,.35)');g1.addColorStop(1,'rgba(59,130,246,0)');
-  chartPerfRev=new Chart(ctx1,{type:'line',data:{labels:mLabels,datasets:[{label:'Revenue',data:revData,borderColor:'#3b82f6',backgroundColor:g1,tension:.4,fill:true,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{grid:{color:'#f3f4f6'},ticks:{font:{size:10},callback:v=>'\u20B9'+fmt(v)}}}}});
+          <div class="contact-item" aria-label="Location">
+            <div class="contact-item-icon" aria-hidden="true">
+              <i class="ph ph-map-pin"></i>
+            </div>
+            <div>
+              <div class="contact-item-label">Location</div>
+              <div class="contact-item-value">Mathura, India</div>
+            </div>
+          </div>
 
-  const days30=[]; for(let i=29;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days30.push(d.toISOString().slice(0,10));}
-  const cMap={}; allOrders.forEach(o=>{if(o.order_date_time)cMap[o.order_date_time]=(cMap[o.order_date_time]||0)+1;});
-  const cData=days30.map(d=>cMap[d]||0);
-  const dLabels=days30.map(d=>{const[,m,day]=d.split('-');return`${day}/${m}`;});
-  const ctx2=document.getElementById('chart-perf-orders').getContext('2d');
-  if(chartPerfOrders) chartPerfOrders.destroy();
-  chartPerfOrders=new Chart(ctx2,{type:'bar',data:{labels:dLabels,datasets:[{label:'Orders',data:cData,backgroundColor:'rgba(249,115,22,.85)',borderRadius:5,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:10,font:{size:10}}},y:{grid:{color:'#f3f4f6'},ticks:{font:{size:10},stepSize:1}}}}});
+          <a href="https://github.com/aviralbajpai171280-droid/aiml-bootcamp-26-Final-.git" target="_blank" rel="noopener noreferrer" class="contact-item" id="contact-github-link" aria-label="View GitHub profile">
+            <div class="contact-item-icon" aria-hidden="true">
+              <i class="ph ph-github-logo"></i>
+            </div>
+            <div>
+              <div class="contact-item-label">GitHub</div>
+              <div class="contact-item-value">github.com/aviralbajpai171280-droid</div>
+            </div>
+          </a>
+        </div>
+      </div>
 
-  const prodRevMap={}; const prodNameMap={};
-  allProducts.forEach(p=>{prodNameMap[p.prod_id]=p.productName||('Prod #'+p.prod_id);});
-  allOrders.forEach(o=>{if(o.product_id)prodRevMap[o.product_id]=(prodRevMap[o.product_id]||0)+(o.amount||0)-(o.discount_amount||0);});
-  const pEntries=Object.entries(prodRevMap).sort((a,b)=>b[1]-a[1]).slice(0,8);
-  const pLabels=pEntries.map(([id])=>prodNameMap[id]||'#'+id);
-  const pData=pEntries.map(([,v])=>+v.toFixed(2));
-  const COLORS=['#f97316','#3b82f6','#10b981','#8b5cf6','#f59e0b','#ef4444','#06b6d4','#ec4899'];
-  const ctx3=document.getElementById('chart-perf-prod').getContext('2d');
-  if(chartPerfProd) chartPerfProd.destroy();
-  chartPerfProd=new Chart(ctx3,{type:'bar',data:{labels:pLabels,datasets:[{label:'Revenue',data:pData,backgroundColor:COLORS,borderRadius:6,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#f3f4f6'},ticks:{font:{size:10},callback:v=>'\u20B9'+fmt(v)}},y:{grid:{display:false},ticks:{font:{size:10}}}}}});
-}
+      <!-- Form side -->
+      <div class="fade-right">
+        <form class="contact-form" id="contact-form" novalidate aria-label="Contact form">
+          <div class="form-group">
+            <label for="form-name" class="form-label">Your Name</label>
+            <input
+              type="text"
+              id="form-name"
+              name="name"
+              class="form-input"
+              placeholder="e.g. Priya Sharma"
+              required
+              autocomplete="name"
+            />
+          </div>
+          <div class="form-group">
+            <label for="form-email" class="form-label">Email Address</label>
+            <input
+              type="email"
+              id="form-email"
+              name="email"
+              class="form-input"
+              placeholder="your@email.com"
+              required
+              autocomplete="email"
+            />
+          </div>
+          <div class="form-group">
+            <label for="form-subject" class="form-label">Subject</label>
+            <input
+              type="text"
+              id="form-subject"
+              name="subject"
+              class="form-input"
+              placeholder="e.g. Internship opportunity at..."
+            />
+          </div>
+          <div class="form-group">
+            <label for="form-message" class="form-label">Message</label>
+            <textarea
+              id="form-message"
+              name="message"
+              class="form-textarea"
+              placeholder="Tell me about the opportunity, project, or just say hello..."
+              required
+            ></textarea>
+          </div>
+          <button type="submit" class="form-submit" id="contact-submit-btn">
+            <i class="ph ph-paper-plane-tilt" aria-hidden="true"></i>
+            Send Message
+          </button>
+          <div class="form-success" id="form-success" role="alert" aria-live="polite">
+            ✅ Message received! I'll get back to you within 24 hours.
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
 
-function filterTable(tId,iId){
-  const q=document.getElementById(iId).value.toLowerCase();
-  document.querySelectorAll('#'+tId+' tbody tr').forEach(r=>{r.style.display=r.textContent.toLowerCase().includes(q)?'':'none';});
-}
+<!-- =============================================
+     FOOTER
+     ============================================= -->
+<footer id="footer" role="contentinfo">
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-logo">AB<span class="dot">.</span></div>
 
-function exportCSV(){
-  const rows=[['order_no','order_date_time','user_id','product_id','amount','discount_amount','net','created_by']];
-  allOrders.forEach(o=>rows.push([o.order_no,o.order_date_time,o.user_id,o.product_id,o.amount,o.discount_amount,((o.amount||0)-(o.discount_amount||0)).toFixed(2),o.created_by]));
-  const blob=new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='orders_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
-  showToast('Orders exported as CSV');
-}
+      <div class="footer-links" role="list" aria-label="Social links">
+        <a
+          href="https://github.com/aviralbajpai171280-droid/aiml-bootcamp-26-Final-.git"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="footer-link"
+          role="listitem"
+          aria-label="GitHub profile"
+          id="footer-github"
+        >
+          <i class="ph ph-github-logo" aria-hidden="true"></i>
+        </a>
+        <a
+          href="mailto:aviralbajpai171280@gmail.com"
+          class="footer-link"
+          role="listitem"
+          aria-label="Email Aviral"
+          id="footer-email"
+        >
+          <i class="ph ph-envelope" aria-hidden="true"></i>
+        </a>
+      </div>
 
-function subscribeRealtime(){
-  sb.channel('live-orders').on('postgres_changes',{event:'*',schema:'public',table:'orders'},async()=>{
-    await fetchAll();
-    if(currentPage==='dashboard') updateDashboard();
-    else if(currentPage==='orders') renderOrdersPage();
-    showToast('Live update received','\uD83D\uDD14');
-  }).subscribe();
-}
+      <div class="footer-divider"></div>
 
-async function refreshAll(){
-  showToast('Refreshing…','\u21BB');
-  const ok=await fetchAll();
-  if(ok){
-    if(currentPage==='dashboard') updateDashboard();
-    else if(currentPage==='orders') renderOrdersPage();
-    else if(currentPage==='products') renderProductsPage();
-    else if(currentPage==='customers') renderCustomersPage();
-    else if(currentPage==='destinations') renderDestinationsPage();
-    else if(currentPage==='performance') renderPerformancePage();
-    showToast('Data refreshed \u2713');
-  }else{
-    showToast('Connection failed \u2014 check API key','\u2717');
-  }
-}
+      <div class="footer-bottom">
+        <div class="footer-copy">
+          © 2025 <span>Aviral Bajpai</span>. All rights reserved.
+        </div>
+        <div class="footer-made">
+          Built with <span style="color: var(--blue);">♥</span> and clean code.
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
 
-async function init(){
-  initDates();
-  const ok=await fetchAll();
-  if(ok){
-    updateDashboard();
-    subscribeRealtime();
-    setInterval(async()=>{await fetchAll();if(currentPage==='dashboard')updateDashboard();},120000);
-  }else{
-    ['kv-latest','ks-latest','kb-latest','kv-period','ks-period','kb-period','kv-revenue','ks-revenue','kb-revenue','kv-aov','ks-aov','kb-aov'].forEach(id=>{const el=rmSk(id);el.textContent='—';});
-    document.getElementById('dash-sub').textContent='Connection failed. Check your Supabase credentials.';
-    document.getElementById('leaderboard-body').innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted)">No data</td></tr>';
-    document.getElementById('dest-list').innerHTML='<div style="color:#6b7280;font-size:13px;padding:16px 0">Connection failed</div>';
-  }
-}
-
-document.addEventListener('DOMContentLoaded',init);
-</script>
+<script src="script.js"></script>
 </body>
 </html>
